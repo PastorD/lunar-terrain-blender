@@ -1,0 +1,31 @@
+{
+  "report": "1.0.0",
+  "numeric": [
+    "Area-to-count conversion integrates to the correct truncated footprint coverage",
+    "Poisson sampler has expected mean and variance, including large lambda splitting",
+    "Seeds reproduce fields and exclusion obeys the stated conservative clearance",
+    "Crater templates meet their rim datum; finite-volume diffusion conserves signed radial volume and smooths",
+    "DEM conditioning preserves coarse elevations, while naive addition changes them",
+    "Solar disk geometry is bounded, symmetric, half visible at a tangent horizon",
+    "Memory estimate includes both triangles per grid cell",
+    "All citations resolve to static references and no external assets are needed"
+  ],
+  "browser": [
+    "Offline file load, all five laboratories initialized",
+    "All three measured-site rock presets apply their published abundance",
+    "Rock model switch, new seed, diameter validation and CSV count",
+    "All five crater families, four parameter examples, normalization and profile CSV",
+    "Resolution calculator and uint32 overflow guidance",
+    "Horizon sensitivity updates between blocked and lit limiting cases",
+    "Naive versus constrained DEM residual and settings JSON download",
+    "390 px mobile layout, complete bibliography and six original-image links",
+    "No JavaScript errors and no network requests"
+  ],
+  "errors": [],
+  "passed": true,
+  "source_commit": "22c5339ffd552389b3bae11e770e43c48c3b6e6f",
+  "workflow_url": "https://github.com/PastorD/lunar-terrain-blender/actions/runs/43685930774",
+  "html_sha256": "111b6c92ae4fe69efd2f303b9033586d79405abcd142cdde9b90e5a1ab6fdb0b",
+  "manual_review": "Reviewed desktop hero, rock, crater, horizon and DEM screenshots plus 390px mobile hero and rock layout.",
+  "scope": "Checks validate numerical invariants and report behavior; they do not establish scientific validation of a particular lunar location."
+}
