@@ -1,0 +1,35 @@
+name: Validate synthetic lunar terrain report
+on:
+  push:
+    branches: [main]
+    paths: ['docs/Synthetic_Lunar_Terrain.html', 'tests/synthesis_report.cjs', '.github/workflows/synthesis-report.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lunar-synthesis-report-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install isolated browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.62.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify scientific invariants and offline browser interactions
+        run: NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/synthesis_report.cjs --browser
+      - name: Assemble standalone report
+        run: |
+          cp docs/Synthetic_Lunar_Terrain.html build/synthesis-report/
+          cd build/synthesis-report
+          sha256sum Synthetic_Lunar_Terrain.html > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: synthetic-lunar-terrain-report
+          path: build/synthesis-report/*
+          retention-days: 30
+          if-no-files-found: error

@@ -16,6 +16,14 @@ Open the HTML in a browser. Select a global-map point, south-polar point or loca
 
 Version 1.6 adds VIPER / Mons Mouton, Nobile Rim 2, Malapert Massif and a separate Moon Base / Connecting Ridge regional preset. Polar Hapke appearances are explicit Apollo analogues and Sun settings are illustrative. Internal DEM no-data boundaries now feather into coarser valid elevations.
 
+## Synthetic terrain: models and interactive experiments
+
+[Download the standalone HTML report](https://raw.githubusercontent.com/PastorD/lunar-terrain-blender/main/docs/Synthetic_Lunar_Terrain.html) · [Report source](docs/Synthetic_Lunar_Terrain.html) · [Numerical and browser validation](https://github.com/PastorD/lunar-terrain-blender/actions/workflows/synthesis-report.yml)
+
+Save the HTML and open it in a browser. It runs offline and includes five laboratories: rock populations with measured Chang’e-3/4/6 abundance presets, normalized crater profiles and diffusion, a terrain memory calculator, polar horizon sensitivity, and DEM enhancement with duplicate-crater rejection. Export rock and crater CSV files or a settings JSON. The report covers rock–crater interactions, GeoTIFF/mesh/hybrid representations, regolith mechanics, permanent shadows and 30 primary references, with links to real mission images.
+
+Published site values, analytic shape templates and illustrative sensitivity settings are distinguished throughout. These report controls do not change the Blender extension; its location-import format is separate. External references and image galleries require internet access.
+
 ## Start with a scene
 
 Download one `.blend`, open it in Blender and press **F12**. Materials, geometry, lighting and cameras are already included. The extension is needed to regenerate terrain; it is not needed to render the examples.
