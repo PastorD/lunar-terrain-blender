@@ -1,0 +1,83 @@
+name: Validate age-aware geology and release 1.7
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lunar_terrain/geology.py'
+      - 'lunar_terrain/crater_age.py'
+      - 'lunar_terrain/rock_field.py'
+      - 'lunar_terrain/surface.py'
+      - 'lunar_terrain/rocks.py'
+      - 'lunar_terrain/builder.py'
+      - 'lunar_terrain/__init__.py'
+      - 'lunar_terrain/blender_manifest.toml'
+      - 'tests/geology_model.py'
+      - 'tools/build_geology_example.py'
+      - '.github/workflows/geology-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lunar-geology-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Install official Blender runtime and restore verified DEMs
+        run: |
+          python -m pip install -r gazebo/requirements-blender.txt pillow
+          python tools/fetch_release_data.py
+      - name: Verify scientific invariants, scene lifecycle and restricted registration
+        run: |
+          python tests/geology_model.py
+          python tests/registration_restriction.py
+      - name: Build and validate installable extension
+        run: python tools/package_release.py --output-dir build/geology-release
+      - name: Install ZIP and generate all nine location presets offline
+        run: python tests/install_extension.py build/geology-release/lunar_terrain-1.7.0.zip
+      - name: Render real-DEM Apollo 17 terrain and boulder detail
+        run: python tools/build_geology_example.py
+      - name: Assemble release and checksums
+        run: |
+          cp docs/Geology_Model.md build/geology-release/
+          cp tests/geology_results.json tests/registration_results.json tests/install_results.json tests/extension_package_results.json build/geology-release/
+          cd build/geology-release
+          sha256sum *.zip *.blend *.png *.json *.md > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: lunar-geology-1.7
+          path: build/geology-release/*
+          retention-days: 30
+          if-no-files-found: error
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: lunar-geology-1.7
+          path: build/geology-release
+      - name: Publish validated extension, example and model notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd build/geology-release
+          sha256sum --check SHA256SUMS
+          cd ../..
+          if gh release view v1.7.0 >/dev/null 2>&1; then
+            echo 'Versioned release exists; new validation remains in workflow artifacts.'
+          else
+            gh release create v1.7.0 build/geology-release/* --title 'Age-aware craters and boulder detail — 1.7.0' --notes-file docs/Geology_Model.md --target "$GITHUB_SHA" --latest
+          fi

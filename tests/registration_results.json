@@ -1,7 +1,7 @@
 {
   "passed": true,
   "blender": "5.2.1 LTS",
-  "addon_version": "1.5.0",
+  "addon_version": "1.7.0",
   "wheel_module_alias_bridged": true,
   "restricted_data_type": "_RestrictData",
   "restricted_context_type": "_RestrictContext",

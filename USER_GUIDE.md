@@ -1,4 +1,4 @@
-# Lunar Terrain 1.5.0
+# Lunar Terrain 1.7.0
 
 A Blender 5.2+ extension for choosing a lunar latitude and longitude, sampling real elevation data, and building continuous terrain with progressively coarser geometry toward the horizon. It adds angular rocks, degraded craters, granular regolith, Sun-linked Hapke opposition shading, and an optional editable rover and moon base.
 
@@ -18,7 +18,7 @@ Version **1.5.0** adds **Chandrayaan-3 / Shiv Shakti**, a neutral **Pragyan NavC
 
 ## Install and use
 
-1. Use Blender **5.2 or newer** (tested in 5.2.1 LTS). Open **Edit → Preferences → Get Extensions**, open its menu, and choose **Install from Disk**. Select `lunar_terrain-1.5.0.zip` and enable Lunar Terrain.
+1. Use Blender **5.2 or newer** (tested in 5.2.1 LTS). Open **Edit → Preferences → Get Extensions**, open its menu, and choose **Install from Disk**. Select `lunar_terrain-1.7.0.zip` and enable Lunar Terrain.
 2. Start with an empty scene for a clean view. In the 3D View, press **N** and open the **Lunar** tab.
 3. Choose a preset and click **Apply location and look**, or enter planetocentric latitude and east-positive longitude. Negative west longitudes are accepted.
 4. Set terrain radius, near detail radius and near mesh spacing. Click **Build / Rebuild Lunar Terrain**. Press **F12** to render.
@@ -55,7 +55,9 @@ Local units are metres: **+X east, +Y north, +Z up**, relative to the DEM elevat
 
 ## Rocks and crater populations
 
-The starting analogue is the Chang'e-6 surface catalogue released with Zhao et al. (2025). The included CSV retains 435 crater records whose centres fall within an interior 40 × 40 m window. The 434 records with diameters from 0.52 to less than 10 m supply the generated size distribution; valid depth/diameter ratios are resampled separately. Positions, orientations, worn rims and shapes are generated from the seed. Density is multiplied by **Crater abundance**. Sparse large craters and far mountain morphology come from the DEM; the add-on does not claim to reproduce catalogue crater positions at an arbitrary location.
+The **Geology, crater ages and rocks** panel resolves a regional surface-age prior at the detail focus, or accepts a custom resurfacing age in Myr. Individual crater ages are younger than that surface and limited by their modelled survival time. Radial diffusion changes rims and bowls with age; younger larger craters remove covered older centres. The published Zhang et al. (2026) diffusivity fits apply to 50–500 m craters, so the smaller generated craters explicitly extrapolate them. See [the complete model and references](docs/Geology_Model.md).
+
+The starting size-frequency analogue remains the Chang'e-6 catalogue from Zhao et al. (2025), sampled within a 40 × 40 m window. Its survivor counts are adjusted for the destination residence time and **Crater abundance multiplier**. The maximum inserted diameter is limited to four native DEM postings and 10 m. Regional ages and transferred catalogue densities do not establish the exact local crater population. **Relief multiplier** is an artistic adjustment after diffusion; leave it at 1 for the model profile. The generated `Lunar_crater_catalog.json` text block records each synthetic crater's age and the assumptions.
 
 For rocks, the cumulative projected-area analogue is
 
@@ -63,7 +65,11 @@ For rocks, the cumulative projected-area analogue is
 
 where D is in metres and k is a fraction. The sampler converts area abundance into differential number density using equivalent projected rock area: `n(D) = 4 k β exp(-β D)/(π D²)`. The panel displays k in percent. The Chang'e-6 starting value is **0.179%**; the Apollo appearance preset's **1%** is an artistic adjustment, not a measured Apollo 17 population. The exponential law is an approximation with published residuals, not a universal lunar distribution. Polar abundance varies with terrain and ejecta setting.
 
-Twenty-four fractured rock prototypes are instanced efficiently. Nearby rocks at least 0.15 m across use 2,562 vertices and 5,120 triangles per prototype, with chipped surfaces and broken stress fractures; small or distant rocks use 42 vertices and 80 triangles. Fine pits, metric grain and subdued mineral mottling enrich the rock material. Use **Upgrade Rock Detail** to update rocks in an existing scene. Prototypes are normalized by their projected convex-hull area and partially embedded in the surface. Fine fragments (5–25 mm) and small craterlets (0.20–0.52 m) have separate **artist-authored** controls because the cited crater catalogue does not establish their completeness. Both can be set to zero. Their near-camera concentration is a rendering choice, not a geological discontinuity in the measured DEM.
+Rock density can follow the location prior or a custom CFA value. Fresh synthetic rims and ejecta receive more rocks, depleted floors receive fewer, and this contrast fades with crater degradation. **Rim / ejecta concentration** changes positions while retaining exactly the same sampled diameters and counts for the seed. It does not increase area-wide abundance. This spatial weighting is an engineering interpretation, not a fitted universal ejecta law.
+
+Thirty-six fractured prototypes span three tiers: 42 vertices for small/far rocks, 2,562 for medium rocks, and 10,242 for resolved boulders above the editable 1 m threshold. Large rocks keep detailed joints and spalls farther away according to angular size. Fine pits, metric grain and mineral mottling remain in the rock material. **Upgrade Rock Detail** updates older scenes without moving rocks. Prototypes retain equivalent projected-area normalization and partial burial. The maximum sampled rock diameter is now editable, defaulting to 5 m; rare large rocks are not guaranteed.
+
+Fine fragments (5–25 mm) and small craterlets (0.20–0.52 m) retain separate **artist-authored** controls because the catalogue does not establish completeness there. Set both to zero for the catalogue model alone. Their near-camera concentration is a rendering choice, not a geological discontinuity in the measured DEM.
 
 Recent work on submetre lunar impact modification informs the restrained, degraded surface treatment. It does not supply a measured rock density for every selectable site. The exact local geology cannot be inferred from a DEM alone.
 

@@ -7,7 +7,8 @@ import math
 import bmesh
 import numpy as np
 
-SCHEMA = 2
+SCHEMA = 3
+PROTOTYPE_COUNT = 36
 
 
 def hull_area(points):
@@ -30,10 +31,12 @@ def hull_area(points):
 
 def populate_mesh(mesh, seed, index):
     """Replace an owned prototype in place; keep linked instances and material."""
-    detailed = index < 12
-    rng = np.random.default_rng(seed+900+index)
+    tier=index//12
+    detailed = tier != 1
+    # Matching base shape across LODs; index 24–35 carries large-boulder detail.
+    rng = np.random.default_rng(seed+900+index%12)
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=5 if detailed else 2, radius=1.)
+    bmesh.ops.create_icosphere(bm, subdivisions={0:5,1:2,2:6}[tier], radius=1.)
     bm.to_mesh(mesh)
     bm.free()
     v = np.empty((len(mesh.vertices), 3), np.float32)
@@ -68,11 +71,25 @@ def populate_mesh(mesh, seed, index):
             d2 = np.sum((v-c)**2, axis=1)
             v -= unit*(rng.uniform(.006, .017)*np.exp(-d2/rng.uniform(.002, .007)))[:, None]
         v[:, 2] = np.maximum(v[:, 2], -.16)
+        if tier==2:
+            # Multi-scale spalls and intersecting joints are actual geometry.
+            # Millimetre grains remain in the shared metric-scale rock shader.
+            for j in range(6):
+                n=normals[j+3]
+                line=v@n-rng.uniform(-.4,.4)
+                line+=.012*np.sin(v@waves[j%9]*45+phases[j%9])
+                groove=np.exp(-(line/rng.uniform(.008,.018))**2)
+                broken=np.clip(.6+.6*np.sin(v@waves[(j+4)%9]*17),0.,1.)
+                v-=unit*(rng.uniform(.008,.022)*groove*broken)[:,None]
+            fine=np.sin(v@(waves*65).T+phases).mean(axis=1)
+            v+=unit*(.009*fine)[:,None]
+            v[:,2]=np.maximum(v[:,2],-.16)
     v *= math.sqrt((math.pi/4)/hull_area(v[:, :2]))
     mesh.vertices.foreach_set('co', v.ravel())
     mesh.update()
     mesh.polygons.foreach_set('use_smooth', np.ones(len(mesh.polygons), bool))
     mesh.set_sharp_from_angle(angle=math.radians(30))
     mesh['lunar_rock_schema'] = SCHEMA
-    mesh['detail_level'] = 'near: fractured geometry' if detailed else 'far/small: low poly'
+    mesh['detail_level'] = ('near: fractured geometry','far/small: low poly','large: joints, spalls and silhouette detail')[tier]
+    mesh['rock_lod_tier'] = tier
 

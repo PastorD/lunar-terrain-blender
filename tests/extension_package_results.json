@@ -1,9 +1,9 @@
 {
-  "archive": "lunar_terrain-1.6.0.zip",
-  "bytes": 173409301,
-  "sha256": "9dd482d552d9977d5e1fcc5b49d9506dd44ccd1ec0cc75602ace61f8a6957729",
-  "files": 68,
-  "version": "1.6.0",
+  "archive": "lunar_terrain-1.7.0.zip",
+  "bytes": 173417920,
+  "sha256": "5a0ad018dc7a9d3f3dff72b5c5f4e7b12a80faded4bb5c80c2f5e2b0a403f95b",
+  "files": 71,
+  "version": "1.7.0",
   "official_build_and_validation": true,
   "zip_integrity": true,
   "python_syntax_checked": true

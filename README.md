@@ -2,9 +2,11 @@
 
 Generate lunar landscapes from real elevation data, with continuous levels of detail, fractured rocks, degraded craters and Hapke-style opposition shading.
 
-**Blender 5.2+ · Version 1.6.0 · Tested with Linux bpy 5.2.1 LTS**
+**Blender 5.2+ · Version 1.7.0 · Tested with Linux bpy 5.2.1 LTS**
 
-[Download the extension](https://github.com/PastorD/lunar-terrain-blender/releases/download/v1.6.0/lunar_terrain-1.6.0.zip) · [All example scenes](#start-with-a-scene) · [User guide](USER_GUIDE.md) · [Report an issue](https://github.com/PastorD/lunar-terrain-blender/issues)
+[Download the extension](https://github.com/PastorD/lunar-terrain-blender/releases/download/v1.7.0/lunar_terrain-1.7.0.zip) · [All example scenes](#start-with-a-scene) · [User guide](USER_GUIDE.md) · [Report an issue](https://github.com/PastorD/lunar-terrain-blender/issues)
+
+Version **1.7** adds regional surface-age priors, individual crater ages and diffusive degradation, crater-conditioned rock placement that preserves area-wide abundance, and higher geometry detail for large boulders. It uses the 2026 crater degradation study while explicitly identifying the extrapolation below 50 m. [Model, controls and scientific references](docs/Geology_Model.md) · [Numerical/Blender checks](tests/geology_results.json) · [Age-aware Apollo 17 scene and renders](https://github.com/PastorD/lunar-terrain-blender/releases/tag/v1.7.0).
 
 ![Chandrayaan-3 terrain rendered in Cycles](https://github.com/PastorD/lunar-terrain-blender/releases/download/v1.5.0/Chandrayaan3_Surface.png)
 
@@ -118,7 +120,7 @@ git clone https://github.com/PastorD/lunar-terrain-blender.git
 cd lunar-terrain-blender
 python3 tools/fetch_release_data.py
 blender --command extension validate lunar_terrain
-blender --command extension build --source-dir lunar_terrain --output-filepath lunar_terrain-1.6.0.zip
+blender --command extension build --source-dir lunar_terrain --output-filepath lunar_terrain-1.7.0.zip
 ```
 
 The download helper uses Python's standard library, checks the pinned SHA-256 and verifies every data member. For an offline build, download `lunar-terrain-data-1.6.0.zip` from the release and run `python3 tools/fetch_release_data.py --archive /path/to/lunar-terrain-data-1.6.0.zip`.

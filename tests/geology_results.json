@@ -1,0 +1,115 @@
+{
+  "blender": "5.2.1 LTS",
+  "checks": [
+    {
+      "check": "Published diffusivity units and conservative radial diffusion",
+      "passed": true,
+      "visible_tau": 0.3290774107788708
+    },
+    {
+      "check": "Young-surface depletion, old-surface saturation, age bounds and CE6 normalization",
+      "passed": true
+    },
+    {
+      "check": "Younger larger crater erases only covered older smaller centre",
+      "passed": true
+    },
+    {
+      "check": "Actual coordinate lookup, wrapped longitude and explicit unknown/polar priors",
+      "passed": true
+    },
+    {
+      "check": "Rim enhancement decays with age without changing sampled count",
+      "passed": true,
+      "rim_background_ratio": 2.9728357348000762
+    },
+    {
+      "check": "All nine presets use age-bounded finite terrain",
+      "passed": true,
+      "sites": [
+        {
+          "site": "APOLLO17",
+          "age_myr": 3750.0,
+          "craters": 194,
+          "k": 0.01,
+          "basis": "Photographic prior; no local measured CFA fit"
+        },
+        {
+          "site": "CE6",
+          "age_myr": 2800.0,
+          "craters": 277,
+          "k": 0.00179,
+          "basis": "Measured CE6 CFA k=0.179%; transferred beyond sampled window"
+        },
+        {
+          "site": "BLUEGHOST",
+          "age_myr": 3500.0,
+          "craters": 194,
+          "k": 0.0012,
+          "basis": "Sparse photographic prior; no measured Blue Ghost CFA fit"
+        },
+        {
+          "site": "CH3",
+          "age_myr": 3700.0,
+          "craters": 26,
+          "k": 0.0007,
+          "basis": "Sparse photographic prior; no measured centimetre CFA fit"
+        },
+        {
+          "site": "SOUTH",
+          "age_myr": 4000.0,
+          "craters": 26,
+          "k": 0.00179,
+          "basis": "CE6 density analogue; not measured at this polar site"
+        },
+        {
+          "site": "MOONBASE",
+          "age_myr": 4000.0,
+          "craters": 26,
+          "k": 0.00179,
+          "basis": "CE6 density analogue; not measured at this polar site"
+        },
+        {
+          "site": "VIPER",
+          "age_myr": 4000.0,
+          "craters": 26,
+          "k": 0.00179,
+          "basis": "CE6 density analogue; not measured at this polar site"
+        },
+        {
+          "site": "NOBILE2",
+          "age_myr": 4000.0,
+          "craters": 26,
+          "k": 0.00179,
+          "basis": "CE6 density analogue; not measured at this polar site"
+        },
+        {
+          "site": "MALAPERT",
+          "age_myr": 4000.0,
+          "craters": 26,
+          "k": 0.00179,
+          "basis": "CE6 density analogue; not measured at this polar site"
+        }
+      ]
+    },
+    {
+      "check": "Coupling preserves exact diameters/counts and large distant rocks retain detail",
+      "passed": true,
+      "rocks": 1035
+    },
+    {
+      "check": "Three rock mesh tiers preserve projected area",
+      "passed": true,
+      "vertices_low_medium_high": [
+        42,
+        2562,
+        10242
+      ]
+    },
+    {
+      "check": "Real build, saved crater catalogue, legacy rock upgrade, rollback and cleanup",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -5,9 +5,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from bpy.props import FloatProperty,IntProperty,BoolProperty,StringProperty,EnumProperty,PointerProperty,FloatVectorProperty
 from bpy_extras.io_utils import ImportHelper
-from . import dem,builder,appearance,catalog,sites
+from . import dem,builder,appearance,catalog,sites,geology
 _active_job=None
 FIELDS=('appearance regolith_relief phase_b phase_c photometric_roughness shoe_amplitude shoe_width cboe_amplitude cboe_width soil_tint albedo_variation rock_albedo_ratio latitude longitude custom_dem outer_radius detail_radius mesh_spacing focus_mode curvature seed rock_coverage min_rock micro_density max_rocks crater_density micro_craters crater_depth roughness sun_azimuth sun_elevation sun_diameter sun_energy visible_sun opposition single_scattering_albedo exposure camera_height camera_heading camera_pitch camera_lens include_outpost setup_scene samples native_radius dem_budget_mb').split()
+FIELDS+=('geology_mode surface_age_myr terrain_class degradation_scale rock_density_mode max_rock crater_rock_coupling large_rock_threshold').split()
 def cache_path():
     if __package__.startswith('bl_ext.'):return bpy.utils.extension_path_user(__package__,path='dem_cache',create=True)
     return bpy.utils.user_resource('DATAFILES',path='lunar_terrain/dem_cache',create=True)
@@ -45,13 +46,21 @@ class LUNAR_PG_settings(bpy.types.PropertyGroup):
     focus_mode: EnumProperty(name='Near detail focus',items=[('AUTO','Automatic','Surface camera or optional outpost camera'),('LOCATION','Location origin','Fine terrain at local X=0, Y=0'),('CAMERA','Active camera','Retain the active camera view and build fine terrain below it')],default='AUTO')
     curvature: BoolProperty(name='Lunar curvature',default=True)
     seed: IntProperty(name='Random seed',default=170017,min=0,max=2147480000)
-    rock_coverage: FloatProperty(name='Rock area k (%)',description='Projected-area abundance in the exponential analogue model; Apollo value is artistic',default=1,min=0,max=5,precision=3)
+    geology_mode: EnumProperty(name='Crater age source',items=[('AUTO','Location prior','Use regional age and diffusion analogue at the actual detail focus'),('MANUAL','Custom surface age','Specify exposure/resurfacing age and substrate analogue')],default='AUTO')
+    surface_age_myr: FloatProperty(name='Surface age (Myr)',description='Maximum crater age, NOT the age of every crater; 1000 Myr = 1 Ga',default=3750,min=0,max=4500,precision=2)
+    terrain_class: EnumProperty(name='Diffusion analogue',items=[('MARE','Mare / Apollo 15','Zhang et al. 2026 Apollo 15 parameters'),('HIGHLAND','Highlands / Apollo 16','Zhang et al. 2026 Apollo 16 parameters'),('CE6','Chang’e-6','Zhang et al. 2026 Chang’e-6 parameters')],default='MARE')
+    degradation_scale: FloatProperty(name='Diffusion rate multiplier',description='Sensitivity control; the published 50–500 m fit is extrapolated for metre craters',default=1,min=.1,max=5)
+    rock_density_mode: EnumProperty(name='Rock density source',items=[('AUTO','Location prior','CE6 measured abundance; other presets explicitly use analogues or photographic priors'),('MANUAL','Custom area abundance','Set k from a local measured CFA fit or chosen target')],default='AUTO')
+    rock_coverage: FloatProperty(name='Rock area k (%)',description='Total projected-area parameter, not number per m²; zero always disables modelled rocks',default=1,min=0,max=5,precision=3)
     min_rock: FloatProperty(name='Smallest rock',default=.025,min=.01,max=.19,subtype='DISTANCE',unit='LENGTH',precision=3)
+    max_rock: FloatProperty(name='Largest rock',description='Upper cut-off; a statistical model may draw no rocks this large',default=5,min=.2,max=20,subtype='DISTANCE',unit='LENGTH')
+    crater_rock_coupling: FloatProperty(name='Rim / ejecta concentration',description='Redistribute fixed area-wide counts toward fresh crater rims; zero gives uniform positions',default=1,min=0,max=2)
+    large_rock_threshold: FloatProperty(name='Boulder detail from',description='Extra joint and spall geometry above this diameter when angular size exceeds 3 mrad',default=1,min=.3,max=5,subtype='DISTANCE',unit='LENGTH')
     micro_density: FloatProperty(name='Fine fragments / m²',description='Artist-authored 5–25 mm fragments within 20 m; separate from measured analogue',default=20,min=0,max=150)
     max_rocks: IntProperty(name='Instance cap',default=200000,min=1000,max=1000000)
-    crater_density: FloatProperty(name='Crater abundance',description='Multiplier on the measured CE-6 interior-window counts',default=.5,min=0,max=2)
+    crater_density: FloatProperty(name='Crater abundance multiplier',description='CE6 survivor counts corrected for local residence time; 1 is the analogue model, not a measured local population',default=1,min=0,max=2)
     micro_craters: FloatProperty(name='Small craterlets / m²',description='Artistic 0.20–0.52 m pits, below catalogue completeness; 0 disables',default=.8,min=0,max=2)
-    crater_depth: FloatProperty(name='Crater depth scale',description='Multiplier on analogue depth/diameter; lower means more degraded',default=.65,min=.1,max=1.5)
+    crater_depth: FloatProperty(name='Relief multiplier (artistic)',description='Post-diffusion depth scale; use 1 for model depths, use age/rate controls for physical degradation',default=1,min=.1,max=1.5)
     roughness: FloatProperty(name='Fine ground relief',default=1,min=0,max=3)
     sun_azimuth: FloatProperty(name='Sun azimuth',description='Clockwise from north toward east, degrees',default=300,min=0,max=360)
     sun_elevation: FloatProperty(name='Sun elevation',description='Art-directed angle, not a date-based ephemeris; use grazing angles at poles',default=18,min=-10,max=90)
@@ -128,6 +137,11 @@ class LUNAR_OT_preset(bpy.types.Operator):
         else:
             p.latitude,p.longitude=-41.6385,206.0148;p.rock_coverage,p.crater_density,p.crater_depth=.179,1,1;p.micro_density,p.micro_craters=0,0
             p.sun_elevation,p.sun_azimuth,p.exposure=15,300,1.3;p.camera_heading,p.camera_pitch=60,-8
+        p.geology_mode,p.rock_density_mode='AUTO','AUTO'
+        p.degradation_scale,p.crater_density,p.crater_depth=1.,1.,1.
+        prior=geology.resolve(SimpleNamespace(latitude=p.latitude,longitude=p.longitude,rock_coverage=p.rock_coverage/100))
+        p.surface_age_myr,p.terrain_class=prior['age'],prior['terrain']
+        p.rock_coverage=100*prior['k']
         appearance.apply(p,'APOLLO' if p.site in sites.POLAR_SITES else {'APOLLO17':'APOLLO','BLUEGHOST':'BLUEGHOST','CH3':'CH3'}.get(p.site,'CHANGE'))
         p.status=sites.POLAR_SITES[p.site]['role'] if p.site in sites.POLAR_SITES else 'Preset applied; build terrain to use it';return {'FINISHED'}
 
@@ -313,8 +327,26 @@ class LUNAR_PT_dem(Subpanel,bpy.types.Panel):
         for line in p.dem_status.split('|'):col.label(text=line.strip())
         if p.download_status:col.label(text=p.download_status)
 class LUNAR_PT_ground(Subpanel,bpy.types.Panel):
-    bl_idname='LUNAR_PT_ground';bl_label='Rocks and worn craters'
-    def draw(self,c):self.fields(c,['rock_coverage','min_rock','micro_density','max_rocks','crater_density','micro_craters','crater_depth','roughness','seed']).operator('lunar.update_rocks',icon='MOD_DISPLACE')
+    bl_idname='LUNAR_PT_ground';bl_label='Geology, crater ages and rocks'
+    def draw(self,c):
+        import textwrap
+        p=c.scene.lunar_terrain
+        cfg=SimpleNamespace(**{k:getattr(p,k) for k in ('latitude','longitude','geology_mode','surface_age_myr','terrain_class','degradation_scale','rock_density_mode')},rock_coverage=p.rock_coverage/100)
+        prior=geology.resolve(cfg)
+        col=self.fields(c,['geology_mode'])
+        if p.geology_mode=='MANUAL':
+            col.prop(p,'surface_age_myr');col.prop(p,'terrain_class')
+        col.label(text=f"Regional age prior: {prior['age']:g} Myr")
+        for line in textwrap.wrap(prior['age_basis'],44):col.label(text=line)
+        col.label(text='Individual crater ages are sampled below this age')
+        for name in ('degradation_scale','crater_density','crater_depth','micro_craters','rock_density_mode'):col.prop(p,name)
+        if p.rock_density_mode=='MANUAL':col.prop(p,'rock_coverage')
+        col.label(text=f"Rock k at origin: {100*prior['k']:.3g}%")
+        for line in textwrap.wrap(prior['rock_basis'],44):col.label(text=line)
+        for name in ('min_rock','max_rock','crater_rock_coupling','large_rock_threshold','micro_density','max_rocks','roughness','seed'):col.prop(p,name)
+        col.label(text='Sub-50 m crater diffusion is an extrapolation')
+        col.label(text='Build report uses the actual detail focus')
+        col.operator('lunar.update_rocks',icon='MOD_DISPLACE')
 class LUNAR_PT_light(Subpanel,bpy.types.Panel):
     bl_idname='LUNAR_PT_light';bl_label='Sun and Hapke opposition';bl_options={'DEFAULT_CLOSED'}
     def draw(self,c):

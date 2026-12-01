@@ -24,6 +24,9 @@ def remove_owned(owner,scene):
     for container in (bpy.data.meshes,bpy.data.curves,bpy.data.cameras,bpy.data.lights,bpy.data.worlds,bpy.data.materials,bpy.data.node_groups):
         for block in list(container):
             if block.get(OWNER)==owner and block.users==0:container.remove(block)
+    # Text blocks can have a fake user even when no scene/editor references them.
+    for block in list(bpy.data.texts):
+        if block.get(OWNER)==owner:bpy.data.texts.remove(block,do_unlink=True)
 
 def clear_scene(scene):
     p=scene.lunar_terrain;ids=[c.get(OWNER) for c in scene.collection.children if c.get('_lunar_root')]
@@ -79,16 +82,36 @@ def upgrade_rocks(scene,cfg):
     count=0
     for col in bpy.data.collections:
         if col.get(OWNER)!=owner or 'rock prototypes' not in col.name:continue
+        template=next((o for o in col.objects if o.type=='MESH' and o.get(OWNER)==owner),None)
+        if template is None:continue
+        existing={o.get('lunar_prototype_index') for o in col.objects}
+        for index in range(24,rocks.PROTOTYPE_COUNT):
+            if index in existing:continue
+            me=bpy.data.meshes.new(f'Fractured rock {index:02d}');me[OWNER]=owner
+            obj=bpy.data.objects.new(f'Rock {index:02d} | boulder',me);obj[OWNER]=owner
+            obj['lunar_prototype_index']=index;col.objects.link(obj)
+            for material in template.data.materials:me.materials.append(material)
         for obj in col.objects:
             if obj.get(OWNER)!=owner or obj.type!='MESH':continue
             index=obj.get('lunar_prototype_index')
             if index is None:
                 try:index=int(obj.name.split(' | ',1)[0].split()[-1])
                 except ValueError:continue
-            if not 0<=index<24:continue
+            if not 0<=index<rocks.PROTOTYPE_COUNT:continue
             if obj.data.get('lunar_rock_schema',0)<rocks.SCHEMA:
                 rocks.populate_mesh(obj.data,seed,index);count+=1
             obj['lunar_prototype_index']=index
+    from .geology import select_rock_lod
+    for obj in scene.objects:
+        if obj.get(OWNER)!=owner or obj.type!='MESH':continue
+        me=obj.data
+        if not all(n in me.attributes for n in ('diameter','prototype')):continue
+        d=np.empty(len(me.vertices),np.float32);me.attributes['diameter'].data.foreach_get('value',d)
+        xyz=np.empty((len(d),3),np.float32);me.vertices.foreach_get('co',xyz.ravel())
+        idx=np.empty(len(d),np.int32);me.attributes['prototype'].data.foreach_get('value',idx)
+        eye=np.asarray(scene.camera.location) if scene.camera else np.array([cfg.focus_x,cfg.focus_y,0.])
+        tier=select_rock_lod(d,np.linalg.norm(xyz-eye,axis=1),getattr(cfg,'large_rock_threshold',1.))
+        me.attributes['prototype'].data.foreach_set('value',(idx%12+12*tier).astype(np.int32));me.update()
     cfg.exposure=scene.view_settings.exposure
     apply_lighting(scene,cfg,materials_only=True)
     return count
@@ -114,10 +137,10 @@ class Build:
         if not self.committed:remove_owned(self.owner,self.scene)
     def prototypes(self,material):
         col=self.collection('Lunar • rock prototypes (instanced)')
-        for i in range(24):
+        for i in range(rocks.PROTOTYPE_COUNT):
             me=self.tag(bpy.data.meshes.new(f'Fractured rock {i:02d}'))
             rocks.populate_mesh(me,self.cfg.seed,i)
-            o=self.object(f'Rock {i:02d} | '+('detailed' if i<12 else 'light'),me,col);me.materials.append(material)
+            o=self.object(f'Rock {i:02d} | '+('detailed','light','boulder')[i//12],me,col);me.materials.append(material)
             o['lunar_prototype_index']=i
             o['normalization']='Unit equivalent projected diameter; instance scale is diameter in metres'
         return col
@@ -150,6 +173,10 @@ class Build:
             a=me.attributes.new('lod_band','INT','POINT');a.data.foreach_set('value',lod);me.update()
             ground=self.object('Lunar • real DEM + synthetic regolith',me,self.collection('01 • Continuous terrain',self.root))
             self.stats.update(vertices=len(vertices),triangles=len(faces),craters=surface.crater_count,artist_micro_craters=surface.micro_crater_count,latitude=cfg.latitude,longitude_east=cfg.longitude%360,origin_elevation_m=dem.h0,near_spacing_m=cfg.mesh_spacing,outer_radius_m=cfg.outer_radius,seed=cfg.seed,detail_focus_xy_m=[cfg.focus_x,cfg.focus_y])
+            self.stats['geology_model']=surface.population_report
+            cat=self.tag(bpy.data.texts.new('Lunar_crater_catalog.json'))
+            cat.write(json.dumps(dict(**surface.population_report,craters=surface.crater_rows),indent=2))
+            self.stats['crater_catalog_text']=cat.name
             del vertices,faces,lod
             yield 'Building Sun-linked Hapke regolith'
             lights=self.collection('03 • Sun and cameras',self.root);sun=self.object('Lunar Sun',bpy.data.lights.new('Lunar Sun','SUN'),lights)
@@ -158,10 +185,10 @@ class Build:
             for mat in (soil,rock):
                 hapke.set_controls(mat,cfg)
             me.materials.append(soil);ground['coordinate_frame']='Metres; +X east, +Y north, +Z up at the selected location'
-            ground['sub_DEM_detail']='Synthetic: CE-6 analogue sizes, user-controlled abundance, artist-authored fine detail'
+            ground['sub_DEM_detail']='Synthetic age-dependent CE6 SFD analogue; see generation_report and Lunar_crater_catalog.json'
             yield 'Constructing angular rock prototypes'
             prototypes=self.prototypes(rock);xyz,diam,rot,index,stats=rock_samples(surface,cfg)
-            self.scatter(xyz,diam,rot,index,prototypes,self.collection('02 • Rock field',self.root));self.stats.update(rocks=len(xyz),rock_coverage_k=cfg.rock_coverage,rock_zones=stats)
+            self.scatter(xyz,diam,rot,index,prototypes,self.collection('02 • Rock field',self.root));self.stats.update(rocks=len(xyz),rock_coverage_k=surface.geology['k'],rock_zones=stats,rock_lod_counts={name:int(np.sum(index//12==i)) for i,name in enumerate(('medium','small_or_far','large_boulder'))})
             del xyz,diam,rot,index
             yield 'Placing camera and optional outpost'
             camera=self.camera('Lunar • surface camera',(0,0,float(surface.height(0,0))+cfg.camera_height),cfg.camera_heading,cfg.camera_pitch,cfg.camera_lens,lights)
