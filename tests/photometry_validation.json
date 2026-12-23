@@ -30,11 +30,11 @@
     },
     {
       "phase_deg": 60,
-      "linear_on": 0.01232884731143713,
+      "linear_on": 0.012328847000996271,
       "linear_off": 0.010183518752455711,
-      "render_ratio": 1.2106667264165525,
+      "render_ratio": 1.2106666959319168,
       "analytic_ratio": 1.2106663924492964,
-      "relative_error": 2.7585407355398266e-07
+      "relative_error": 2.506740273457291e-07
     }
   ],
   "limits": "Tests this node implementation against its stated approximation; does not validate parameters against lunar photometric measurements."

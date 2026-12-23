@@ -1,10 +1,10 @@
 {
   "blender": "5.2.1 LTS",
-  "version": "1.2.0",
+  "version": "1.8.0",
   "numeric": {
     "cases": 180,
     "reciprocity_error": 4.749069235816023e-16,
-    "zero_roughness_closed_form_error": 5.986643260264197e-16,
+    "zero_roughness_closed_form_error": 1.2660787350995336e-15,
     "finite_nonnegative": true,
     "unlit_zero": true,
     "optional_CBOE_zero_phase_limit": true
@@ -24,9 +24,9 @@
       "emergence": 60,
       "relative_azimuth": 90,
       "phase": 59.99999999999999,
-      "rendered": 0.01232884731143713,
+      "rendered": 0.012328847000996271,
       "expected": 0.012328844887277018,
-      "relative_error": 1.9662507999687448e-07
+      "relative_error": 1.7144503583038764e-07
     },
     {
       "incidence": 30,
@@ -42,9 +42,9 @@
       "emergence": 30,
       "relative_azimuth": 45,
       "phase": 42.336779535532315,
-      "rendered": 0.008535361848771572,
+      "rendered": 0.008535362159212431,
       "expected": 0.008535360280831353,
-      "relative_error": 1.8369935972759277e-07
+      "relative_error": 2.2007050852146223e-07
     },
     {
       "incidence": 72,
@@ -60,27 +60,27 @@
       "emergence": 72,
       "relative_azimuth": 0,
       "phase": 8.000000000000027,
-      "rendered": 0.014899206347763538,
+      "rendered": 0.014899206968645254,
       "expected": 0.014899198804363906,
-      "relative_error": 5.062956559891114e-07
+      "relative_error": 5.479678105784056e-07
     },
     {
       "incidence": 88,
       "emergence": 60,
       "relative_azimuth": 135,
       "phase": 126.480534082742,
-      "rendered": 0.0003764379071071744,
+      "rendered": 0.0003764378877046208,
       "expected": 0.00037643803126380046,
-      "relative_error": 3.298195605901907e-07
+      "relative_error": 3.813620510091662e-07
     },
     {
       "incidence": 60,
       "emergence": 80,
       "relative_azimuth": 180,
       "phase": 140.0,
-      "rendered": 0.004960331134498119,
+      "rendered": 0.004960332376261552,
       "expected": 0.004960333662942939,
-      "relative_error": 5.097328106624328e-07
+      "relative_error": 2.593941203827176e-07
     }
   ],
   "max_radiance_relative_error": 1.425050311172754e-06,

@@ -1,10 +1,12 @@
 # Lunar Terrain for Blender
 
-Generate lunar landscapes from real elevation data, with continuous levels of detail, fractured rocks, degraded craters and Hapke-style opposition shading.
+Generate lunar landscapes from real elevation data, with continuous levels of detail, fractured rocks, degraded craters and 3-band spectral Hapke (2012) lunar illumination.
 
-**Blender 5.2+ · Version 1.7.0 · Tested with Linux bpy 5.2.1 LTS**
+**Blender 5.2+ · Version 1.8.0 · Tested with Linux bpy 5.2.1 LTS**
 
-[Download the extension](https://github.com/PastorD/lunar-terrain-blender/releases/download/v1.7.0/lunar_terrain-1.7.0.zip) · [All example scenes](#start-with-a-scene) · [User guide](USER_GUIDE.md) · [Report an issue](https://github.com/PastorD/lunar-terrain-blender/issues)
+[Download the extension](https://github.com/PastorD/lunar-terrain-blender/releases/download/v1.7.0/lunar_terrain-1.7.0.zip) · [All example scenes](#start-with-a-scene) · [User guide](USER_GUIDE.md) · [Hapke illumination model](docs/Hapke_Illumination.md) · [Report an issue](https://github.com/PastorD/lunar-terrain-blender/issues)
+
+Version **1.8** upgrades lunar lighting to a 3-band spectral (`643/566/415 nm → CIE 1931 Linear Rec.709`) Hapke (2012) radiative-transfer model with NASA PDS 7-band LROC WAC and Chang'e-3/4/5 in-situ presets, USGS ISIS-compatible porosity $K(\phi)$, 2HG and 2-term Legendre phase functions, first-order anisotropic multiple scattering, a 5-ray `ShaderNodeRaycast` solar umbra gate enabling physical secondary PSR crater bounce and double-bounce spectral reddening, Neckel & Labs (1994) solar limb darkening, analytical UTC selenographic Sun/Earth ephemerides, Glenar et al. (2019) Earthshine with a phase-illuminated Earth disc, physical $\text{EV}_{100}$ exposure calibration, and a reference OSL shader. [Model, equations and 19 scientific references](docs/Hapke_Illumination.md) · [Validation results](tests/hapke_illumination_results.json).
 
 Version **1.7** adds regional surface-age priors, individual crater ages and diffusive degradation, crater-conditioned rock placement that preserves area-wide abundance, and higher geometry detail for large boulders. It uses the 2026 crater degradation study while explicitly identifying the extrapolation below 50 m. [Model, controls and scientific references](docs/Geology_Model.md) · [Numerical/Blender checks](tests/geology_results.json) · [Age-aware Apollo 17 scene and renders](https://github.com/PastorD/lunar-terrain-blender/releases/tag/v1.7.0).
 
@@ -106,10 +108,10 @@ JSON files with the [release assets](https://github.com/PastorD/lunar-terrain-bl
 ## Physical scope
 
 - Real DEM elevations supply broad terrain; sub-DEM rocks, small craters and grain are procedural.
-- Hapke terms use regional LROC photometric priors, with art-directed reference appearances. The shader is a **single-Sun view-dependent Diffuse BSDF approximation**, not a full custom path-tracer BRDF.
-- Cast shadows are rendered by Cycles. A camera-visible Sun disc follows the Sun direction.
-- Lighting is manually controlled; location selection does not calculate a date-dependent ephemeris.
-- Rock/crater abundance is not a measured population for every selected site. See the [user guide](USER_GUIDE.md), [photometry](APPEARANCE_UPDATE.md), [DEM details](DEM_UPDATE.md) and [Chandrayaan-3 notes](CHANDRAYAAN3.md).
+- Direct sunlight and soft solar penumbrae use a 3-band (`643/566/415 nm → CIE 1931 Linear Rec.709`) rough-surface Hapke (2012) BRDF driven by LROC WAC 7-band regional priors (`1° × 1°`, `70°S–70°N`), high-latitude highland analogues, or Chang'e-3/4/5 in-situ fits. Inside full solar umbra (cast shadows, anti-Sun slopes, PSR craters, lunar night), a 5-ray solar-disc raycast switches cleanly to 3-band hemispherical-directional Hapke reflectance $r_{hd}(\mu_e; \lambda)$ with Oren–Nayar roughness so secondary crater-wall bounce, Earthshine and rover lights conserve energy without corrupting direct solar opposition photometry.
+- Cast shadows and penumbrae are rendered by Cycles with normalized Neckel & Labs (1994) wavelength-dependent solar limb darkening. Camera-visible Sun (`~0.53°`) and optional phase-illuminated Earth (`~1.9°`) discs follow the scene vectors without adding artificial sky fill.
+- Illumination supports both manual Sun/Earth angles and an analytical Meeus/IAU Cassini UTC selenographic ephemeris (`~0.05°–0.15°` precision), plus physical $\text{EV}_{100}$ or art-directed exposure.
+- Rock/crater abundance is not a measured population for every selected site. See [Hapke illumination](docs/Hapke_Illumination.md), the [user guide](USER_GUIDE.md), [photometry](APPEARANCE_UPDATE.md), [DEM details](DEM_UPDATE.md) and [Chandrayaan-3 notes](CHANDRAYAAN3.md).
 
 ## Source and development
 
@@ -120,7 +122,7 @@ git clone https://github.com/PastorD/lunar-terrain-blender.git
 cd lunar-terrain-blender
 python3 tools/fetch_release_data.py
 blender --command extension validate lunar_terrain
-blender --command extension build --source-dir lunar_terrain --output-filepath lunar_terrain-1.7.0.zip
+blender --command extension build --source-dir lunar_terrain --output-filepath lunar_terrain-1.8.0.zip
 ```
 
 The download helper uses Python's standard library, checks the pinned SHA-256 and verifies every data member. For an offline build, download `lunar-terrain-data-1.6.0.zip` from the release and run `python3 tools/fetch_release_data.py --archive /path/to/lunar-terrain-data-1.6.0.zip`.

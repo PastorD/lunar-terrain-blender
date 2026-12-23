@@ -1,10 +1,10 @@
 {
   "blender": "5.2.1 LTS",
-  "python": "3.13.5",
+  "python": "3.13.18",
   "numpy": "2.5.5",
-  "archive": "lunar_terrain-1.7.0.zip",
-  "archive_sha256": "5a0ad018dc7a9d3f3dff72b5c5f4e7b12a80faded4bb5c80c2f5e2b0a403f95b",
-  "addon_version": "1.7.0",
+  "archive": "lunar_terrain-1.8.0.zip",
+  "archive_sha256": "85580a3acd28ef94ea1da47b0c04cc2255462eaf28204964cedfa2d7a8e55360",
+  "addon_version": "1.8.0",
   "minimum_blender": "5.2.0",
   "installed_via": "bpy.ops.extensions.package_install_files",
   "extension_namespace": "bl_ext.repository.lunar_terrain",
@@ -51,7 +51,7 @@
     {
       "site": "MOONBASE",
       "triangles": 10408,
-      "origin_elevation_m": 1945.7947293899995,
+      "origin_elevation_m": 1945.79472939,
       "outpost": false,
       "native_grid_m": 2.0,
       "finite_40km_transect": true,
@@ -95,7 +95,7 @@
     }
   ],
   "passed": true,
-  "restricted_registration_calls": 40,
+  "restricted_registration_calls": 46,
   "restricted_data_type": "_RestrictData",
   "restricted_context_type": "_RestrictContext",
   "wheel_module_alias_bridged": true,

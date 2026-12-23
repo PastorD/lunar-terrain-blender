@@ -1,6 +1,6 @@
-# Lunar Terrain 1.7.0
+# Lunar Terrain 1.8.0
 
-A Blender 5.2+ extension for choosing a lunar latitude and longitude, sampling real elevation data, and building continuous terrain with progressively coarser geometry toward the horizon. It adds angular rocks, degraded craters, granular regolith, Sun-linked Hapke opposition shading, and an optional editable rover and moon base.
+A Blender 5.2+ extension for choosing a lunar latitude and longitude, sampling real elevation data, and building continuous terrain with progressively coarser geometry toward the horizon. It adds angular rocks, degraded craters, granular regolith, 3-band spectral Hapke (2012) lunar illumination with secondary PSR bounce, UTC Sun/Earth ephemerides and Earthshine, and an optional editable rover and moon base.
 
 The supplied Blue Ghost photos guide a separate cool, low-Sun reference appearance. The Apollo 17 reference supplied with the request guided the brighter gray soil, embedded fragments, shallow worn pits and restrained fine relief. This is an interpretation of its surface appearance, not a reconstruction of the photograph's camera position. The two example scenes use real Taurus–Littrow elevation data. A separate south-pole preset uses actual adjusted LOLA terrain and grazing illumination.
 
@@ -16,9 +16,13 @@ Version **1.4.0** adds **Blue Ghost 1 / Mare Crisium** and a **Blue Ghost refere
 
 Version **1.5.0** adds **Chandrayaan-3 / Shiv Shakti**, a neutral **Pragyan NavCam** appearance, a linked public-photo catalogue, native 3 m terrain, and **Soil texture relief**. It corrects polar true-scale latitude handling. See [CHANDRAYAAN3.md](CHANDRAYAAN3.md).
 
+Version **1.7.0** adds regional surface-age priors, diffusive crater ageing, crater-coupled rock placement and three-tier boulder detail. See [docs/Geology_Model.md](docs/Geology_Model.md).
+
+Version **1.8.0** upgrades lighting to 3-band spectral Hapke (2012) photometry (`643/566/415 nm → CIE 1931 Rec.709`), 7-band LROC WAC and Chang'e-3/4/5 in-situ presets, porosity $K(\phi)$, Legendre & anisotropic multiple scattering, 5-ray raycast umbra secondary PSR bounce, Neckel & Labs solar limb darkening, analytical UTC Sun/Earth ephemerides, Glenar Earthshine, physical $\text{EV}_{100}$ exposure, and a reference OSL shader. See [docs/Hapke_Illumination.md](docs/Hapke_Illumination.md).
+
 ## Install and use
 
-1. Use Blender **5.2 or newer** (tested in 5.2.1 LTS). Open **Edit → Preferences → Get Extensions**, open its menu, and choose **Install from Disk**. Select `lunar_terrain-1.7.0.zip` and enable Lunar Terrain.
+1. Use Blender **5.2 or newer** (tested in 5.2.1 LTS). Open **Edit → Preferences → Get Extensions**, open its menu, and choose **Install from Disk**. Select `lunar_terrain-1.8.0.zip` and enable Lunar Terrain.
 2. Start with an empty scene for a clean view. In the 3D View, press **N** and open the **Lunar** tab.
 3. Choose a preset and click **Apply location and look**, or enter planetocentric latitude and east-positive longitude. Negative west longitudes are accepted.
 4. Set terrain radius, near detail radius and near mesh spacing. Click **Build / Rebuild Lunar Terrain**. Press **F12** to render.
@@ -73,25 +77,24 @@ Fine fragments (5–25 mm) and small craterlets (0.20–0.52 m) retain separate 
 
 Recent work on submetre lunar impact modification informs the restrained, degraded surface treatment. It does not supply a measured rock density for every selectable site. The exact local geology cannot be inferred from a DEM alone.
 
-## Hapke lighting and visible Sun
+## Hapke lighting, ephemeris, Earthshine and visible Sun/Earth
 
-The native node group now uses a two-lobe Henyey–Greenstein phase function, logarithmic H-functions, effective angles, and a Hapke photometric roughness correction. The default Apollo and Chang’e parameter sets use actual LROC 566 nm regional fits with K=1 and CBOE amplitude=0. The fitted shadow-hiding term absorbs the unresolved opposition surge. Exposure and soil color are independent appearance controls; see [APPEARANCE_UPDATE.md](APPEARANCE_UPDATE.md) for the full table and conventions.
+The native Cycles node group (`Schema 3`) evaluates a 3-band (`643, 566, 415 nm → CIE 1931 Linear Rec.709`) rough-surface Hapke (2012) radiative-transfer model with shared macroscopic slope roughness $\bar{\theta}$, USGS ISIS-compatible top-layer porosity $K(\phi)$, shadow-hiding (`SHOE`) and coherent-backscatter (`CBOE`) opposition surges, selectable Two-lobe Henyey–Greenstein (`2HG`) or Two-term Legendre (`LEGENDRE`) single-particle phase functions, and isotropic (`IMSA`) or first-order anisotropic (`MIMSA`) multiple scattering. See [docs/Hapke_Illumination.md](docs/Hapke_Illumination.md) for equations, colorimetry and limits.
 
-This is a **single-Sun direct-light approximation implemented as a view-dependent Diffuse BSDF weight**. Actual Cycles shadows remain intact. It is not a general custom path-tracer BRDF: angular behavior under multiple lights or indirect illumination is approximate. The finite Sun controls shadow softness, but its angular integration through the Hapke weight uses the disc centre. The appearances are not calibrated inversions of the supplied processed photographs.
-
-**Yes, the Sun is visible when a camera looks at it.** A camera-visible world disc follows the actual Sun direction and diameter, while the Sun light supplies illumination and shadow softness. Select **Lunar • look at Sun** as the active camera to inspect it. It is occluded by intervening geometry, and the world stays black away from the disc. The disc's brightness is a display value, not calibrated solar radiance. The opposition brightening appears when the Sun is **behind the observer**, near the observer's shadow; it is a different viewing direction from looking at the Sun.
-
-Default solar diameter is 0.53°. The Apollo appearance study uses 18° Sun elevation and an art-directed exposure; these are not the Apollo photograph's recovered ephemeris. The south-pole preset uses 1.7°. Location changes do not compute date-dependent illumination.
+- **Spectral vs monochrome presets**: `APOLLO`, `CHANGE`, `BLUEGHOST`, and `CH3` retain their v1.1–1.7 monochrome 566 nm LROC regional priors and reference display tints. `LROC_SPECTRAL` applies un-tinted 3-band LROC WAC photometry (exact 7-band NASA PDS `WAC_HAPKEPARAMMAP_7BAND v1.1` cells at bundled sites, or anywhere in `70°S–70°N` after clicking **Download 7-Band LROC Map**). `POLAR_HIGHLAND` uses the `60°–68°S` LROC 7-band highland median across 1,496 valid tiles. `CE3_INSITU`, `CE4_INSITU`, and `CE5_INSITU` apply published in-situ rover/lander spectrophotometric fits (including CBOE at Chang'e-3 and $\phi = 0.21$ Legendre porosity at Chang'e-4).
+- **Secondary PSR bounce and 5-ray solar umbra gate**: Five `ShaderNodeRaycast` probes across the solar disc keep 100% of direct sunlight and soft solar penumbrae on the exact directional 3-band Hapke BRDF, while switching strictly inside full umbra (cast shadows, anti-Sun slopes, PSR craters, lunar night) to 3-band hemispherical-directional Hapke reflectance $r_{hd}(\mu_e; \lambda)$ with Oren–Nayar roughness. This enables realistic multi-bounce crater-wall illumination (with double-bounce spectral reddening), Earthshine, and rover/habitat lights on both CPU and GPU. Toggle **Indirect PSR & Earthshine bounce** off for legacy single-Sun comparisons.
+- **Solar limb darkening, UTC ephemeris, Earthshine & $\text{EV}_{100}$**: **Solar limb darkening** applies normalized Neckel & Labs (1994) wavelength-dependent darkening to both the `Lunar Sun` lamp and the camera-visible solar disc (`~0.53°`). Switching **Sun & Earth** to **UTC Selenographic Ephemeris** computes topocentric Sun and Earth azimuth, elevation, angular diameter, heliocentric distance, and Earth phase from an ISO-8601 UTC timestamp (`~0.05°–0.15°` analytical accuracy). **Earthshine** adds a phase- and distance-scaled directional Earthlight lamp (Glenar et al. 2019) and, when **Visible Sun / Earth discs** is enabled, a camera-visible `~1.9°` 3D phase-illuminated crescent/gibbous Earth disc. **Physical EV100** calibrates Cycles exposure directly in photographic $\text{EV}_{100}$ stops (`~14` sunlit noon, `~11.4` low-Sun morning, `2–8` PSR secondary bounce, `~1` full Earthshine).
+- **Reference OSL shader**: Click **Install Reference OSL Shader** in the panel to write `Hapke_Lunar_Regolith.osl` into Blender's Text Editor for CPU OSL workflows.
 
 ## Example scenes and source
 
-`examples/Chandrayaan3_Surface.blend` is the 1.5 neutral NavCam terrain study. `examples/BlueGhost_Surface.blend` is the 1.4 study; its render is generated by Cycles from the included scene. The earlier `.blend` files retain the 1.2 appearance studies. Rebuild their terrain in 1.3 to use the new native DEMs; their stored renders have not been replaced.
+`examples/Chandrayaan3_Surface.blend` is the 1.5 neutral NavCam terrain study. `examples/BlueGhost_Surface.blend` is the 1.4 study; its render is generated by Cycles from the included scene. The earlier `.blend` files retain the 1.2 appearance studies. Click **Update Lighting and Materials** in 1.8 to upgrade older materials to Schema 3 in place.
 
 `examples/Apollo17_Surface.blend` is the terrain study. `examples/Apollo17_Outpost.blend` adds the editable concept rover, habitats, solar panels and astronaut. `examples/ChangE6_Surface.blend` is an additional warm ground study. All three reopen and render without installing the add-on; the add-on is required to regenerate their terrain. All shader nodes and rock geometry are native Blender data. The rover is a simplified original concept inspired by the Toyota/JAXA reference, not an official engineering model.
 
 `examples/Rock_Detail.blend` shows the generated material and three staged rocks at close range.
 
-Run `examples/build_examples.py` using Blender's background Python mode to rebuild both examples. `tests/integration.py` exercises geodesy, mesh continuity, operator lifecycle, cancellation, object preservation and the camera-visible solar disc. `VALIDATION.md` records the delivered build's actual checks.
+Run `tools/build_hapke_example.py` using Blender's Python runtime to render the 1.8 Apollo 17 down-Sun opposition vs cross-Sun phase-reddening pair and the South Pole Connecting Ridge grazing PSR bounce study. `tests/hapke_illumination.py` validates radiative-transfer invariants, USGS ISIS porosity agreement, Cycles vs analytical/OSL accuracy, secondary PSR bounce reddening, limb-darkened penumbrae, UTC ephemerides, and Earthshine.
 
 To use an external lunar GeoTIFF:
 
@@ -107,6 +110,9 @@ The converter accepts north-up lunar geographic, simple cylindrical and pole-cen
 - NASA/MIT [LOLA PDS cylindrical products](https://imbrium.mit.edu/DATA/LOLA_GDR/CYLINDRICAL/IMG/) and accompanying labels; global integer elevations are multiplied by **0.5 m**.
 - NASA [SLDEM2015 product description](https://pgda.gsfc.nasa.gov/products/54), Barker et al. (2016), [doi:10.1016/j.icarus.2015.07.039](https://doi.org/10.1016/j.icarus.2015.07.039). Original float elevations in **kilometres** are converted to metres.
 - NASA adjusted [Site01 5 m DEM](https://pgda.gsfc.nasa.gov/data/LOLA_5mpp/Site01/Site01_final_adj_5mpp_surf.tif) and [80 m south-pole DEM](https://pgda.gsfc.nasa.gov/data/LOLA_20mpp/LDEM_80S_80MPP_ADJ.TIF); float elevations are already metres.
+- Hapke (2012), *Theory of Reflectance and Emittance Spectroscopy* (2nd ed.), [doi:10.1017/CBO9781139025683](https://doi.org/10.1017/CBO9781139025683); Sato et al. (2014), 7-band LROC WAC Hapke parameter maps (`WAC_HAPKEPARAMMAP_7BAND v1.1`), [doi:10.1002/2013JE004580](https://doi.org/10.1002/2013JE004580).
+- Wagner & Robinson (2025), PSR secondary illumination and $\text{EV}_{100}$ benchmarks, [doi:10.5140/JASS.2025.42.4.97](https://doi.org/10.5140/JASS.2025.42.4.97); Glenar et al. (2019), lunar Earthshine irradiance, [doi:10.1016/j.icarus.2018.12.025](https://doi.org/10.1016/j.icarus.2018.12.025); Neckel & Labs (1994), solar limb darkening, [doi:10.1007/BF00712494](https://doi.org/10.1007/BF00712494).
+- In-situ rover/lander spectrophotometry: Jin et al. (2015), [doi:10.1002/2015GL065789](https://doi.org/10.1002/2015GL065789) & Xu, Hapke et al. (2022), [doi:10.1051/0004-6361/202243412](https://doi.org/10.1051/0004-6361/202243412) (Chang'e-3); Lin et al. (2020), [doi:10.1051/0004-6361/201937327](https://doi.org/10.1051/0004-6361/201937327) & Yang et al. (2020), [doi:10.1029/2020GL087080](https://doi.org/10.1029/2020GL087080) (Chang'e-4); Wang et al. (2024), [doi:10.3390/rs16163053](https://doi.org/10.3390/rs16163053) (Chang'e-5).
 - Zhao et al. (2025), [doi:10.1029/2025JE008960](https://doi.org/10.1029/2025JE008960); derived catalogue from [Zenodo 14920942](https://doi.org/10.5281/zenodo.14920942), **CC BY 4.0**. Window selection and field conversion are documented in `data/surface_reference.json`.
 - Yan et al. (2025), [doi:10.1038/s41467-025-59443-5](https://www.nature.com/articles/s41467-025-59443-5), including the supplementary rock-area model and coordinate comparison.
 - Liu et al. (2026), [doi:10.1038/s43247-026-03270-z](https://doi.org/10.1038/s43247-026-03270-z), submetre impacts and surface modification context; not a site density calibration.
@@ -114,4 +120,4 @@ The converter accepts north-up lunar geographic, simple cylindrical and pole-cen
 - [USGS ISIS Hapke documentation](https://isis.astrogeology.usgs.gov/8.1.0/Object/Programmer/class_isis_1_1_hapke.html), photometric model reference.
 - [Toyota/JAXA Lunar Cruiser reference, 31 March 2025](https://global.toyota/en/mobility/technology/lunarcruiser/20250331.html).
 
-Source code is GPL-3.0-or-later; see `lunar_terrain/LICENSE`. Derived Chang'e-6 catalogue data remain CC BY 4.0 with the attribution above. NASA elevation products retain their source attribution. No publisher figures or mission photographs are redistributed. Pack metadata and checksums are in `lunar_terrain/data/provenance.json`.
+Source code is GPL-3.0-or-later; see `lunar_terrain/LICENSE`. Derived Chang'e-6 catalogue data remain CC BY 4.0 with the attribution above. NASA elevation and LROC PDS photometric products retain their source attribution. No publisher figures or mission photographs are redistributed. Pack metadata and checksums are in `lunar_terrain/data/provenance.json` and `lunar_terrain/data/hapke_spectra.json`.

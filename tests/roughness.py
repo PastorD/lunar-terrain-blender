@@ -20,7 +20,9 @@ def smooth_reference(a,i,e,p):
  return w/(4*math.pi*(u0+u))*((1+p['B_SH0']/(1+t/p['h_SH']))*P+H(u0)*H(u)-1)
 
 def run():
- result={'blender':bpy.app.version_string,'version':'.'.join(map(str,addon.bl_info['version']))};rec=sm=0.;count=0
+ import tomllib
+ version=tomllib.loads((ROOT/'lunar_terrain/blender_manifest.toml').read_text())['version']
+ result={'blender':bpy.app.version_string,'version':version};rec=sm=0.;count=0
  for i in (0,15,50,75,85,89.9):
   for e in (0,15,50,75,85,89.9):
    for psi in (0,15,90,165,180):

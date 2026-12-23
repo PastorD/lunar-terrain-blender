@@ -1,0 +1,75 @@
+{
+  "blender": "5.2.1 LTS",
+  "version": "1.8.0",
+  "checks": [
+    {
+      "check": "Mathematical invariants, USGS ISIS porosity/CBOE match & lunar phase reddening",
+      "passed": true,
+      "max_reciprocity_error": 6.224822601417104e-16,
+      "max_isis_relative_error": 5.126848051603501e-16,
+      "max_2x2_quadrature_error": 0.00641,
+      "phase_reddening_R_over_B": {
+        "APOLLO17": {
+          "rb_0deg": 1.3766,
+          "rb_15deg": 1.367,
+          "rb_45deg": 1.4666,
+          "rb_75deg": 1.5321
+        },
+        "CE6": {
+          "rb_0deg": 1.4809,
+          "rb_15deg": 1.4921,
+          "rb_45deg": 1.6537,
+          "rb_75deg": 1.7175
+        },
+        "POLAR": {
+          "rb_0deg": 1.5002,
+          "rb_15deg": 1.4538,
+          "rb_45deg": 1.6289,
+          "rb_75deg": 1.7085
+        }
+      }
+    },
+    {
+      "check": "Native Cycles Schema 3 spectral BRDF, hemispherical socket & OSL verification",
+      "passed": true,
+      "geometries_tested": 5,
+      "osl_runtime_available": false,
+      "max_native_brdf_relative_error": 0.002938,
+      "max_secondary_socket_or_osl_error": 0.001879
+    },
+    {
+      "check": "Secondary PSR crater bounce, double-bounce reddening & limb-darkened penumbra continuity",
+      "passed": true,
+      "psr_shadow_off_max": 0.0,
+      "psr_shadow_on_mean": 0.000649,
+      "psr_rb_sunlit": 1.5283,
+      "psr_rb_shadow": 2.0849,
+      "limb_darkening_irradiance_norm_error": 0.00104,
+      "penumbra_max_pixel_step": 0.02065,
+      "deep_penumbra_rb_uniform": 0.9951,
+      "deep_penumbra_rb_limb_darkened": 1.0799
+    },
+    {
+      "check": "Selenographic ephemeris, Earthshine, physical EV100, 9 appearances & Schema 2->3 upgrade",
+      "passed": true,
+      "apollo17_sun_el_deg": 13.3383,
+      "apollo17_earth_el_deg": 45.2513,
+      "ce6_farside_earth_el_deg": -42.6948,
+      "sunlit_ev100": 11.43,
+      "psr_secondary_ev100": 4.57,
+      "appearances_verified": [
+        "APOLLO",
+        "CHANGE",
+        "BLUEGHOST",
+        "CH3",
+        "LROC_SPECTRAL",
+        "POLAR_HIGHLAND",
+        "CE3_INSITU",
+        "CE4_INSITU",
+        "CE5_INSITU"
+      ]
+    }
+  ],
+  "passed": true,
+  "scope": "Headless Blender 5.2.1 CPU Cycles & OSL verification of 3-band Hapke (2012) radiative transfer, USGS ISIS porosity/CBOE, 5-ray umbra PSR secondary bounce, Neckel & Labs limb darkening, Meeus/Cassini ephemeris and Glenar Earthshine."
+}
